@@ -39,6 +39,13 @@ export const env = createEnv({
       error:
         'EMAIL_FROM must be an email address, optionally with a display name: "Acme <hi@acme.com>".',
     }),
+    /**
+     * Verifies the Cloudflare Turnstile token the login page sends with every
+     * request for an email code. Pairs with `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+     * below: the site key renders the challenge, this secret is what proves the
+     * answer to Cloudflare, and it never leaves the server.
+     */
+    TURNSTILE_SECRET_KEY: z.string().min(1),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
@@ -67,6 +74,11 @@ export const env = createEnv({
      * copy to drift out of sync.
      */
     NEXT_PUBLIC_GOOGLE_CLIENT_ID: z.string(),
+    /**
+     * The Cloudflare Turnstile site key. Public by design — the widget runs in
+     * the browser and needs it before any request reaches our server.
+     */
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
   },
 
   /**
@@ -81,9 +93,11 @@ export const env = createEnv({
     DATABASE_URL: process.env.DATABASE_URL,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
+    TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_CRISP_WEBSITE_ID: process.env.NEXT_PUBLIC_CRISP_WEBSITE_ID,
     NEXT_PUBLIC_GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

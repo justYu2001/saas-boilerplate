@@ -7,6 +7,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
+import {
+  TurnstileChallenge,
+  type TurnstileChallengeHandle,
+} from "@/components/auth/turnstile-challenge";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -181,6 +185,49 @@ export const LoginForm = () => {
    */
   const [isLeaving, setIsLeaving] = useState(false);
 
+  /*
+   * Held in state through a callback ref rather than in `useRef`: the submit
+   * handlers below go through `handleSubmit`, and the React Compiler will not
+   * let a function passed there read a ref. The handle is stable, so this
+   * sets state once, on mount.
+   */
+  const [challengeHandle, setChallengeHandle] =
+    useState<TurnstileChallengeHandle | null>(null);
+
+  /**
+   * A fresh Turnstile token, or `null` if the challenge did not produce one.
+   * Collapsed to `null` because every failure — errored, expired, timed out,
+   * not loaded — leads to the same message and the same remedy: try again.
+   */
+  const runChallenge = async () => {
+    try {
+      return (await challengeHandle?.getToken()) ?? null;
+    } catch {
+      return null;
+    }
+  };
+
+  /*
+   * One instance for the whole flow, rendered as the last child of
+   * `CardContent` in both steps. `CardContent` sits at the same position in
+   * either branch, so React keeps it, and the `key` lets React carry this
+   * child across even though its siblings change. Remounting it on the step
+   * change would reload the widget right when the resend needs it.
+   */
+  /*
+   * The negative margin cancels `CardContent`'s `gap-6` while the widget is
+   * an invisible zero-size box, so the card's bottom edge stays where it was
+   * before Turnstile existed. Only when Cloudflare asks for a click does the
+   * slot take its share of the rhythm.
+   */
+  const challenge = (
+    <TurnstileChallenge
+      key="turnstile-challenge"
+      ref={setChallengeHandle}
+      className="-mt-6 data-interactive:mt-0"
+    />
+  );
+
   const isProviderPending = pendingProvider !== null;
   const isBusy = isProviderPending;
 
@@ -247,8 +294,15 @@ export const LoginForm = () => {
   const onSubmit = handleSubmit(async ({ email }) => {
     clearErrors("root");
 
+    const captchaToken = await runChallenge();
+
+    if (!captchaToken) {
+      setError("root", { message: LOGIN_COPY.challengeError });
+      return;
+    }
+
     try {
-      await sendLoginCode(email);
+      await sendLoginCode(email, captchaToken);
       setStatus({ kind: "sent", email });
     } catch {
       setError("root", { message: LOGIN_COPY.genericError });
@@ -312,8 +366,16 @@ export const LoginForm = () => {
       clearVerifyErrors("root");
       setResendState("pending");
 
+      const captchaToken = await runChallenge();
+
+      if (!captchaToken) {
+        setResendState("idle");
+        setVerifyError("root", { message: LOGIN_COPY.challengeError });
+        return;
+      }
+
       try {
-        await sendLoginCode(email);
+        await sendLoginCode(email, captchaToken);
         resetVerifyForm({ code: "" });
         // Seeded before the state flips so the first paint of the cooldown
         // shows the full duration rather than a zero the interval corrects.
@@ -482,6 +544,8 @@ export const LoginForm = () => {
               ? LOGIN_COPY.resendSuccess(LOGIN_RESEND_COOLDOWN_SECONDS)
               : ""}
           </span>
+
+          {challenge}
         </CardContent>
       </>
     );
@@ -584,6 +648,8 @@ export const LoginForm = () => {
             {LOGIN_COPY.helper}
           </p>
         </form>
+
+        {challenge}
       </CardContent>
     </>
   );

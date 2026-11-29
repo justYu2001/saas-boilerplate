@@ -1,10 +1,11 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { emailOTP, oneTap } from "better-auth/plugins";
+import { captcha, emailOTP, oneTap } from "better-auth/plugins";
 import { v7 as uuidv7 } from "uuid";
 
 import {
+  LOGIN_CAPTCHA_ENDPOINTS,
   LOGIN_CODE_LENGTH,
   LOGIN_CODE_MAX_ATTEMPTS,
   LOGIN_CODE_SEND_RATE_LIMIT,
@@ -136,6 +137,26 @@ export const auth = betterAuth({
      * Nothing to generate: no new table, no new column.
      */
     oneTap(),
+    /*
+     * Cloudflare Turnstile in front of the email-code send endpoint — the one
+     * route here that makes the server do something for an anonymous caller
+     * that costs money and lands in a stranger's inbox. Requests without a
+     * valid `x-captcha-response` header are refused before the endpoint runs,
+     * so neither a code nor an email is produced.
+     *
+     * Only that endpoint: verifying a code is already bounded by
+     * `allowedAttempts`, and the OAuth and One Tap routes are gated by Google.
+     * The rate limit on `emailOTP` above still applies; this does not replace
+     * it, it just stops a script from spending it.
+     *
+     * Turnstile tokens are single-use, which is why the login form runs a
+     * fresh challenge for the resend as well as the first send.
+     */
+    captcha({
+      provider: "cloudflare-turnstile",
+      secretKey: env.TURNSTILE_SECRET_KEY,
+      endpoints: [...LOGIN_CAPTCHA_ENDPOINTS],
+    }),
     // Required so cookies set by auth.api.* calls (e.g. signInSocial in
     // server actions) actually reach the browser via next/headers — without
     // this, the OAuth state cookie never gets set and the callback fails
