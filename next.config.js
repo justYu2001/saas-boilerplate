@@ -7,6 +7,11 @@ import "./src/env.js";
 /** @type {import("next").NextConfig} */
 const config = {
   outputFileTracingRoot: import.meta.dirname,
+  /**
+   * Stop `next dev` from generating `AGENTS.md`. Its "read the bundled docs"
+   * instructions live in `CLAUDE.md` instead.
+   */
+  agentRules: false,
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
