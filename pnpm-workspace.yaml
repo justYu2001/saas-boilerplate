@@ -12,3 +12,5 @@ minimumReleaseAgeExclude:
   - next@15.5.29
   # Renovate security update: better-auth@1.7.7
   - better-auth@1.7.7
+  # Renovate security update: zod@4.6.6
+  - zod@4.6.6
