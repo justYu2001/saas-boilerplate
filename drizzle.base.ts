@@ -1,4 +1,4 @@
-import { type Config } from "drizzle-kit";
+import type { Config } from "drizzle-kit";
 
 /**
  * Everything the local and production drizzle-kit configs share. Only the

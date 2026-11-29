@@ -1,4 +1,4 @@
-import { type Metadata } from "next";
+import type { Metadata } from "next";
 
 import { AccountSection } from "@/components/dashboard/account-section";
 import { PageHeader } from "@/components/dashboard/page-header";
