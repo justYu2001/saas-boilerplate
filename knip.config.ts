@@ -1,4 +1,4 @@
-import { type KnipConfig } from "knip";
+import type { KnipConfig } from "knip";
 
 /**
  * Knip loads `drizzle.config.ts` to find the schema, and that module imports
