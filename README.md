@@ -13,7 +13,7 @@ Authentication ships working, with three ways in:
 ## Prerequisites
 
 - **Node.js 24** — what CI runs
-- **pnpm 11.20.0** — pinned via `packageManager` in `package.json`
+- **pnpm 12.23.0** — pinned via `packageManager` in `package.json`
 - **Docker** — runs the local Postgres
 
 ## Setup
