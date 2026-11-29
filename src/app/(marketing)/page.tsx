@@ -1,4 +1,4 @@
-import { type Metadata } from "next";
+import type { Metadata } from "next";
 import type { Graph, Person, SoftwareApplication, WebSite } from "schema-dts";
 
 import { GoogleOneTap } from "@/components/auth/google-one-tap";

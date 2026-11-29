@@ -85,6 +85,9 @@ export default tseslint.config(
         "warn",
         { prefer: "type-imports", fixStyle: "inline-type-imports" },
       ],
+      // With verbatimModuleSyntax, `import { type X }` keeps a side-effect
+      // import of the module; force `import type { X }` instead.
+      "@typescript-eslint/no-import-type-side-effects": "error",
       "@typescript-eslint/no-unused-vars": [
         "warn",
         { argsIgnorePattern: "^_" },
