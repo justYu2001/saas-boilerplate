@@ -1,16 +1,12 @@
 import comments from "@eslint-community/eslint-plugin-eslint-comments/configs";
-import { FlatCompat } from "@eslint/eslintrc";
 import js from "@eslint/js";
 import vitest from "@vitest/eslint-plugin";
+import nextVitals from "eslint-config-next/core-web-vitals";
 // @ts-ignore -- no types for this plugin
 import drizzle from "eslint-plugin-drizzle";
 import jsonc from "eslint-plugin-jsonc";
 import * as regexp from "eslint-plugin-regexp";
 import tseslint from "typescript-eslint";
-
-const compat = new FlatCompat({
-  baseDirectory: import.meta.dirname,
-});
 
 /**
  * Every config block that carries JS/TS rules has to name these explicitly.
@@ -19,6 +15,10 @@ const compat = new FlatCompat({
  * tree.
  */
 const SOURCE = ["**/*.{js,jsx,mjs,cjs,ts,tsx}"];
+
+/** @param {import("eslint").Linter.Config} config */
+const isIgnoresOnly = (config) =>
+  Object.keys(config).length === 1 && "ignores" in config;
 
 export default tseslint.config(
   {
@@ -41,12 +41,16 @@ export default tseslint.config(
   },
 
   /**
-   * FlatCompat emits this without a `files` key, so it would otherwise apply to
-   * Markdown and JSON as well and blow up inside eslint-plugin-react.
+   * Some of the preset's blocks (e.g. the `core-web-vitals` rule upgrades) ship
+   * without a `files` key, so they would otherwise apply to Markdown and JSON as
+   * well. Scope those to source files; leave blocks that already narrow their
+   * own `files` (the TS-only one) and the ignores-only block untouched.
    */
-  ...compat
-    .extends("next/core-web-vitals")
-    .map((config) => ({ ...config, files: SOURCE })),
+  ...nextVitals.map((config) =>
+    config.files || isIgnoresOnly(config)
+      ? config
+      : { ...config, files: SOURCE },
+  ),
 
   {
     files: SOURCE,

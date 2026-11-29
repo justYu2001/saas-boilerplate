@@ -46,18 +46,6 @@ export default {
      */
     "drizzle.prod.config.ts",
   ],
-  ignoreDependencies: [
-    /**
-     * `eslint.config.js` pulls the Next.js rules in through
-     * `FlatCompat#extends("next/core-web-vitals")`. That is a bare string
-     * resolved by ESLint at runtime, not an import, so knip cannot see the
-     * config — nor `@next/eslint-plugin-next` and `eslint-plugin-react-hooks`,
-     * which the config only names in the same indirect way.
-     */
-    "eslint-config-next",
-    "@next/eslint-plugin-next",
-    "eslint-plugin-react-hooks",
-  ],
   ignoreIssues: {
     /**
      * Vendored shadcn/ui primitives. Each component is copied in whole, so
