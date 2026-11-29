@@ -23,7 +23,12 @@ const geist = Geist({
 
 const RootLayout = ({ children }: Readonly<PropsWithChildren>) => {
   return (
-    <html lang="en" className={geist.variable} suppressHydrationWarning>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={geist.variable}
+      suppressHydrationWarning
+    >
       <body className="bg-background min-h-screen">
         <CrispChat />
 
