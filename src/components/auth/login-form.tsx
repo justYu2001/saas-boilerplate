@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
+import { AuthCard } from "@/components/auth/auth-shell";
 import {
   TurnstileChallenge,
   type TurnstileChallengeHandle,
@@ -208,23 +209,23 @@ export const LoginForm = () => {
   };
 
   /*
-   * One instance for the whole flow, rendered as the last child of
-   * `CardContent` in both steps. `CardContent` sits at the same position in
-   * either branch, so React keeps it, and the `key` lets React carry this
-   * child across even though its siblings change. Remounting it on the step
-   * change would reload the widget right when the resend needs it.
-   */
-  /*
-   * The negative margin cancels `CardContent`'s `gap-6` while the widget is
-   * an invisible zero-size box, so the card's bottom edge stays where it was
-   * before Turnstile existed. Only when Cloudflare asks for a click does the
-   * slot take its share of the rhythm.
+   * One instance for the whole flow, rendered beneath the card rather than
+   * inside it, so a checkbox Cloudflare asks for doesn't crowd the form. Both
+   * steps return `[AuthCard, challenge]`, so React keeps both across the step
+   * change. Remounting the widget there would reload it right when the
+   * resend needs it.
+   *
+   * It sits in `AuthShell`'s flex column, whose `gap-8` would otherwise push
+   * the card up even while the widget is an invisible zero-size box. The
+   * negative margin cancels that gap until Cloudflare actually asks for a
+   * click. The width matches the card so the flexible widget lines up with
+   * the card's edges.
    */
   const challenge = (
     <TurnstileChallenge
       key="turnstile-challenge"
       ref={setChallengeHandle}
-      className="-mt-6 data-interactive:mt-0"
+      className="-mt-8 w-full max-w-md data-interactive:mt-0"
     />
   );
 
@@ -405,130 +406,131 @@ export const LoginForm = () => {
 
     return (
       <>
-        <CardHeader role="status" className="gap-2 text-center">
-          <h1 className={headingClassName}>{LOGIN_COPY.sentTitle}</h1>
-          <p className={subheadingClassName}>
-            {LOGIN_COPY.sentBodyPrefix}
-            <strong className="text-foreground font-semibold">
-              {status.email}
-            </strong>
-            {LOGIN_COPY.sentBodySuffix}
-          </p>
-        </CardHeader>
+        <AuthCard>
+          <CardHeader role="status" className="gap-2 text-center">
+            <h1 className={headingClassName}>{LOGIN_COPY.sentTitle}</h1>
+            <p className={subheadingClassName}>
+              {LOGIN_COPY.sentBodyPrefix}
+              <strong className="text-foreground font-semibold">
+                {status.email}
+              </strong>
+              {LOGIN_COPY.sentBodySuffix}
+            </p>
+          </CardHeader>
 
-        <CardContent className="flex flex-col gap-6">
-          <form
-            noValidate
-            onSubmit={onVerifySubmit}
-            className="flex flex-col gap-4"
-          >
-            <div className="flex flex-col">
-              <Label htmlFor={codeId} className="mb-2">
-                {LOGIN_COPY.codeLabel}
-              </Label>
-
-              <Controller
-                control={control}
-                name="code"
-                render={({ field }) => (
-                  <InputOTP
-                    id={codeId}
-                    maxLength={LOGIN_CODE_LENGTH}
-                    pattern={REGEXP_ONLY_DIGITS}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    autoFocus
-                    disabled={isCodeBusy}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    onComplete={() => onVerifySubmit()}
-                    aria-invalid={verifyErrors.code ? true : undefined}
-                    aria-describedby={
-                      verifyErrorMessage ? codeErrorId : undefined
-                    }
-                    containerClassName="w-full justify-center gap-2"
-                  >
-                    {codeSlotIndices.map((index) => (
-                      <InputOTPGroup key={index}>
-                        <InputOTPSlot
-                          index={index}
-                          className="size-12 rounded-lg text-lg"
-                        />
-                      </InputOTPGroup>
-                    ))}
-                  </InputOTP>
-                )}
-              />
-
-              <AnimatedFieldError
-                id={codeErrorId}
-                message={verifyErrorMessage}
-              />
-            </div>
-
-            <Button
-              type="submit"
-              className="h-11 w-full gap-2 text-sm font-medium"
-              disabled={isCodeBusy}
-              aria-busy={isVerifying || isLeaving}
+          <CardContent className="flex flex-col gap-6">
+            <form
+              noValidate
+              onSubmit={onVerifySubmit}
+              className="flex flex-col gap-4"
             >
-              {(isVerifying || isLeaving) && (
-                <LoaderCircle
-                  aria-hidden="true"
-                  className="size-4 animate-spin"
-                />
-              )}
-              {isVerifying || isLeaving
-                ? LOGIN_COPY.verifySubmitPending
-                : LOGIN_COPY.verifySubmit}
-            </Button>
-          </form>
+              <div className="flex flex-col">
+                <Label htmlFor={codeId} className="mb-2">
+                  {LOGIN_COPY.codeLabel}
+                </Label>
 
-          <div className="flex flex-col items-center gap-1">
-            <p className="text-muted-foreground text-center text-xs leading-relaxed">
-              {LOGIN_COPY.resendPrompt}{" "}
-              <button
-                type="button"
-                className={cn(
-                  inlineActionClassName,
-                  "inline-grid tabular-nums",
-                )}
-                disabled={isResendLocked}
-                onClick={onResend}
-              >
-                <ResendLabel
-                  label={resendLabel}
-                  spinner={resendState === "pending"}
+                <Controller
+                  control={control}
+                  name="code"
+                  render={({ field }) => (
+                    <InputOTP
+                      id={codeId}
+                      maxLength={LOGIN_CODE_LENGTH}
+                      pattern={REGEXP_ONLY_DIGITS}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      autoFocus
+                      disabled={isCodeBusy}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      onComplete={() => onVerifySubmit()}
+                      aria-invalid={verifyErrors.code ? true : undefined}
+                      aria-describedby={
+                        verifyErrorMessage ? codeErrorId : undefined
+                      }
+                      containerClassName="w-full justify-center gap-2"
+                    >
+                      {codeSlotIndices.map((index) => (
+                        <InputOTPGroup key={index}>
+                          <InputOTPSlot
+                            index={index}
+                            className="size-12 rounded-lg text-lg"
+                          />
+                        </InputOTPGroup>
+                      ))}
+                    </InputOTP>
+                  )}
                 />
-                {/*
+
+                <AnimatedFieldError
+                  id={codeErrorId}
+                  message={verifyErrorMessage}
+                />
+              </div>
+
+              <Button
+                type="submit"
+                className="h-11 w-full gap-2 text-sm font-medium"
+                disabled={isCodeBusy}
+                aria-busy={isVerifying || isLeaving}
+              >
+                {(isVerifying || isLeaving) && (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="size-4 animate-spin"
+                  />
+                )}
+                {isVerifying || isLeaving
+                  ? LOGIN_COPY.verifySubmitPending
+                  : LOGIN_COPY.verifySubmit}
+              </Button>
+            </form>
+
+            <div className="flex flex-col items-center gap-1">
+              <p className="text-muted-foreground text-center text-xs leading-relaxed">
+                {LOGIN_COPY.resendPrompt}{" "}
+                <button
+                  type="button"
+                  className={cn(
+                    inlineActionClassName,
+                    "inline-grid tabular-nums",
+                  )}
+                  disabled={isResendLocked}
+                  onClick={onResend}
+                >
+                  <ResendLabel
+                    label={resendLabel}
+                    spinner={resendState === "pending"}
+                  />
+                  {/*
                   Sized, never seen. `invisible` keeps them out of the
                   accessibility tree, so the button still announces only the
                   label that is actually showing.
                 */}
-                {resendVariants.map((variant) => (
-                  <span
-                    key={variant.label}
-                    aria-hidden="true"
-                    className="invisible col-start-1 row-start-1 grid"
-                  >
-                    <ResendLabel {...variant} sizing />
-                  </span>
-                ))}
+                  {resendVariants.map((variant) => (
+                    <span
+                      key={variant.label}
+                      aria-hidden="true"
+                      className="invisible col-start-1 row-start-1 grid"
+                    >
+                      <ResendLabel {...variant} sizing />
+                    </span>
+                  ))}
+                </button>
+              </p>
+
+              <button
+                type="button"
+                className={stepBackClassName}
+                disabled={isLeaving}
+                onClick={startOver}
+              >
+                {LOGIN_COPY.sentReset}
               </button>
-            </p>
+            </div>
 
-            <button
-              type="button"
-              className={stepBackClassName}
-              disabled={isLeaving}
-              onClick={startOver}
-            >
-              {LOGIN_COPY.sentReset}
-            </button>
-          </div>
-
-          {/*
+            {/*
             Kept mounted and empty so the confirmation lands in a region that
             was already there — some screen readers miss an alert inserted at
             the same moment as its text.
@@ -539,118 +541,121 @@ export const LoginForm = () => {
             of them leaves both the user and any role query unable to say which
             one is *the* status.
           */}
-          <span aria-live="polite" aria-atomic="true" className="sr-only">
-            {resendState === "cooldown"
-              ? LOGIN_COPY.resendSuccess(LOGIN_RESEND_COOLDOWN_SECONDS)
-              : ""}
-          </span>
+            <span aria-live="polite" aria-atomic="true" className="sr-only">
+              {resendState === "cooldown"
+                ? LOGIN_COPY.resendSuccess(LOGIN_RESEND_COOLDOWN_SECONDS)
+                : ""}
+            </span>
+          </CardContent>
+        </AuthCard>
 
-          {challenge}
-        </CardContent>
+        {challenge}
       </>
     );
   }
 
   return (
     <>
-      <CardHeader className="gap-2 text-center">
-        <h1 className={headingClassName}>{LOGIN_COPY.title}</h1>
-        <p className={subheadingClassName}>{LOGIN_COPY.subtitle}</p>
-      </CardHeader>
+      <AuthCard>
+        <CardHeader className="gap-2 text-center">
+          <h1 className={headingClassName}>{LOGIN_COPY.title}</h1>
+          <p className={subheadingClassName}>{LOGIN_COPY.subtitle}</p>
+        </CardHeader>
 
-      <CardContent className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          {OAUTH_PROVIDERS.map((provider) => {
-            const Icon = provider.icon;
-            const isThisProviderPending = pendingProvider === provider.id;
+        <CardContent className="flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            {OAUTH_PROVIDERS.map((provider) => {
+              const Icon = provider.icon;
+              const isThisProviderPending = pendingProvider === provider.id;
 
-            return (
-              <Button
-                key={provider.id}
-                type="button"
-                variant="outline"
-                className="h-11 w-full gap-2.5 text-sm font-medium"
-                disabled={isPending}
-                aria-busy={isThisProviderPending}
-                onClick={() => onProviderClick(provider)}
-              >
-                {isThisProviderPending ? (
-                  <LoaderCircle
-                    aria-hidden="true"
-                    className="size-4 animate-spin"
-                  />
-                ) : (
-                  <Icon className="size-4" />
-                )}
-                {provider.label}
-              </Button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="bg-border h-px flex-1" />
-          <span className="text-muted-foreground text-xs">
-            {LOGIN_COPY.dividerLabel}
-          </span>
-          <span aria-hidden="true" className="bg-border h-px flex-1" />
-        </div>
-
-        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col">
-            <Label htmlFor={emailId} className="mb-2">
-              {LOGIN_COPY.emailLabel}
-            </Label>
-
-            <div className="relative">
-              <Mail
-                aria-hidden="true"
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
-              />
-              <Input
-                id={emailId}
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                spellCheck={false}
-                autoCapitalize="none"
-                placeholder={LOGIN_COPY.emailPlaceholder}
-                disabled={isBusy}
-                aria-invalid={errors.email ? true : undefined}
-                aria-describedby={errorMessage ? errorId : helperId}
-                className="h-11 pl-10"
-                {...register("email")}
-              />
-            </div>
-
-            <AnimatedFieldError id={errorId} message={errorMessage} />
+              return (
+                <Button
+                  key={provider.id}
+                  type="button"
+                  variant="outline"
+                  className="h-11 w-full gap-2.5 text-sm font-medium"
+                  disabled={isPending}
+                  aria-busy={isThisProviderPending}
+                  onClick={() => onProviderClick(provider)}
+                >
+                  {isThisProviderPending ? (
+                    <LoaderCircle
+                      aria-hidden="true"
+                      className="size-4 animate-spin"
+                    />
+                  ) : (
+                    <Icon className="size-4" />
+                  )}
+                  {provider.label}
+                </Button>
+              );
+            })}
           </div>
 
-          <Button
-            type="submit"
-            className="h-11 w-full gap-2 text-sm font-medium"
-            disabled={isPending}
-            aria-busy={isSubmitting}
-          >
-            {isSubmitting && (
-              <LoaderCircle
-                aria-hidden="true"
-                className="size-4 animate-spin"
-              />
-            )}
-            {isSubmitting ? LOGIN_COPY.submitPending : LOGIN_COPY.submit}
-          </Button>
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="bg-border h-px flex-1" />
+            <span className="text-muted-foreground text-xs">
+              {LOGIN_COPY.dividerLabel}
+            </span>
+            <span aria-hidden="true" className="bg-border h-px flex-1" />
+          </div>
 
-          <p
-            id={helperId}
-            className="text-muted-foreground text-center text-xs leading-relaxed"
-          >
-            {LOGIN_COPY.helper}
-          </p>
-        </form>
+          <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+            <div className="flex flex-col">
+              <Label htmlFor={emailId} className="mb-2">
+                {LOGIN_COPY.emailLabel}
+              </Label>
 
-        {challenge}
-      </CardContent>
+              <div className="relative">
+                <Mail
+                  aria-hidden="true"
+                  className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
+                />
+                <Input
+                  id={emailId}
+                  type="email"
+                  autoComplete="email"
+                  inputMode="email"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  placeholder={LOGIN_COPY.emailPlaceholder}
+                  disabled={isBusy}
+                  aria-invalid={errors.email ? true : undefined}
+                  aria-describedby={errorMessage ? errorId : helperId}
+                  className="h-11 pl-10"
+                  {...register("email")}
+                />
+              </div>
+
+              <AnimatedFieldError id={errorId} message={errorMessage} />
+            </div>
+
+            <Button
+              type="submit"
+              className="h-11 w-full gap-2 text-sm font-medium"
+              disabled={isPending}
+              aria-busy={isSubmitting}
+            >
+              {isSubmitting && (
+                <LoaderCircle
+                  aria-hidden="true"
+                  className="size-4 animate-spin"
+                />
+              )}
+              {isSubmitting ? LOGIN_COPY.submitPending : LOGIN_COPY.submit}
+            </Button>
+
+            <p
+              id={helperId}
+              className="text-muted-foreground text-center text-xs leading-relaxed"
+            >
+              {LOGIN_COPY.helper}
+            </p>
+          </form>
+        </CardContent>
+      </AuthCard>
+
+      {challenge}
     </>
   );
 };

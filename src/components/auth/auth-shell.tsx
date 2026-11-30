@@ -7,9 +7,10 @@ import { Card } from "@/components/ui/card";
 /**
  * Centred single-card frame shared by every authentication surface.
  *
- * Owns the ground and the lockup only; the card's contents belong to the
- * surface so a state change (a sent code, a verification step) can replace the
- * whole card rather than being boxed inside it.
+ * Owns the ground and the lockup only. The card itself is {@link AuthCard},
+ * rendered by the surface, so a surface can also place things outside the
+ * card — the login form's Turnstile checkbox sits beneath it rather than
+ * crowding the form.
  *
  * The page sits a value step below `--card` so the card reads as elevated on
  * its own, before the two decorative layers — a warm field pulled from
@@ -35,9 +36,23 @@ export const AuthShell = ({ children }: PropsWithChildren) => {
         <Logo className="text-3xl" />
       </Link>
 
-      <Card className="shadow-foreground/10 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:fill-mode-both w-full max-w-md shadow-xl delay-150 duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(8)] dark:shadow-black/60">
-        {children}
-      </Card>
+      {children}
     </main>
+  );
+};
+
+/**
+ * The elevated card every authentication surface draws its content in.
+ *
+ * The surface renders it, not {@link AuthShell}, so it can put siblings after
+ * it. Keep it at a stable position in the surface's tree across state changes:
+ * React then keeps the same DOM node and the entrance animation plays once
+ * rather than on every step.
+ */
+export const AuthCard = ({ children }: PropsWithChildren) => {
+  return (
+    <Card className="shadow-foreground/10 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 motion-safe:fill-mode-both w-full max-w-md shadow-xl delay-150 duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] [--card-spacing:--spacing(6)] sm:[--card-spacing:--spacing(8)] dark:shadow-black/60">
+      {children}
+    </Card>
   );
 };
