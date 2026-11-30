@@ -15,10 +15,15 @@ import { Card } from "@/components/ui/card";
  * The page sits a value step below `--card` so the card reads as elevated on
  * its own, before the two decorative layers — a warm field pulled from
  * `--primary` and a masked hairline grid — add depth.
+ *
+ * Overflow is clipped horizontally only. The login form hangs its Turnstile
+ * checkbox below the card, out of flow; on a short screen that can reach past
+ * the bottom of this frame, and it has to stay visible and scrollable to
+ * rather than be cut off.
  */
 export const AuthShell = ({ children }: PropsWithChildren) => {
   return (
-    <main className="bg-muted/40 dark:bg-background relative isolate flex min-h-svh flex-col items-center justify-center gap-8 overflow-hidden px-4 py-12">
+    <main className="bg-muted/40 dark:bg-background relative isolate flex min-h-svh flex-col items-center justify-center gap-8 overflow-x-clip px-4 py-12">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(48rem_34rem_at_50%_46%,color-mix(in_oklch,var(--primary)_16%,transparent),transparent_70%)] dark:bg-[radial-gradient(48rem_34rem_at_50%_46%,color-mix(in_oklch,var(--primary)_28%,transparent),transparent_72%)]"

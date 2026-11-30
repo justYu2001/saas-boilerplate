@@ -211,23 +211,26 @@ export const LoginForm = () => {
   /*
    * One instance for the whole flow, rendered beneath the card rather than
    * inside it, so a checkbox Cloudflare asks for doesn't crowd the form. Both
-   * steps return `[AuthCard, challenge]`, so React keeps both across the step
-   * change. Remounting the widget there would reload it right when the
-   * resend needs it.
+   * steps render `<div>[AuthCard, challenge]</div>`, so React keeps both
+   * across the step change. Remounting the widget there would reload it right
+   * when the resend needs it.
    *
-   * It sits in `AuthShell`'s flex column, whose `gap-8` would otherwise push
-   * the card up even while the widget is an invisible zero-size box. The
-   * negative margin cancels that gap until Cloudflare actually asks for a
-   * click. The width matches the card so the flexible widget lines up with
-   * the card's edges.
+   * It is positioned out of flow, hanging below the card, so the page is laid
+   * out as if it weren't there. When Cloudflare asks for a click mid-submit,
+   * the checkbox appears under the card, and nothing the visitor is looking
+   * at moves. Reserving its space instead would leave a permanent gap under
+   * the card for the many visitors who never see it.
    */
   const challenge = (
     <TurnstileChallenge
       key="turnstile-challenge"
       ref={setChallengeHandle}
-      className="-mt-8 w-full max-w-md data-interactive:mt-0"
+      className="absolute inset-x-0 top-full mt-8"
     />
   );
+
+  /** Anchors the out-of-flow challenge to the card's bottom edge. */
+  const frameClassName = "relative w-full max-w-md";
 
   const isProviderPending = pendingProvider !== null;
   const isBusy = isProviderPending;
@@ -405,7 +408,7 @@ export const LoginForm = () => {
           : LOGIN_COPY.resendAction;
 
     return (
-      <>
+      <div className={frameClassName}>
         <AuthCard>
           <CardHeader role="status" className="gap-2 text-center">
             <h1 className={headingClassName}>{LOGIN_COPY.sentTitle}</h1>
@@ -550,12 +553,12 @@ export const LoginForm = () => {
         </AuthCard>
 
         {challenge}
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className={frameClassName}>
       <AuthCard>
         <CardHeader className="gap-2 text-center">
           <h1 className={headingClassName}>{LOGIN_COPY.title}</h1>
@@ -656,6 +659,6 @@ export const LoginForm = () => {
       </AuthCard>
 
       {challenge}
-    </>
+    </div>
   );
 };

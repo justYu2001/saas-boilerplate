@@ -6,7 +6,6 @@ import {
   useEffect,
   useImperativeHandle,
   useRef,
-  useState,
   type Ref,
   type RefObject,
 } from "react";
@@ -78,13 +77,6 @@ export const TurnstileChallenge = ({
   const { resolvedTheme } = useTheme();
   const widgetRef = useRef<TurnstileInstance>(null);
   const pendingRef = useRef<PendingChallenge | null>(null);
-  /*
-   * Whether Cloudflare has asked the visitor to interact. Until then the
-   * widget is a zero-size box that still occupies a slot in the parent's
-   * layout, so it is exposed as `data-interactive` for the parent to collapse
-   * whatever spacing it gives that slot.
-   */
-  const [isInteractive, setIsInteractive] = useState(false);
 
   const settle = (outcome: Outcome) => settlePending(pendingRef, outcome);
 
@@ -109,10 +101,6 @@ export const TurnstileChallenge = ({
         settlePending(pendingRef, {
           error: new Error("Superseded by a newer challenge."),
         });
-
-        // A fresh challenge starts invisible; it reports again if it needs
-        // the visitor this time too.
-        setIsInteractive(false);
 
         return new Promise<string>((resolve, reject) => {
           pendingRef.current = { resolve, reject };
@@ -139,7 +127,6 @@ export const TurnstileChallenge = ({
     <Turnstile
       ref={widgetRef}
       siteKey={env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
-      data-interactive={isInteractive || undefined}
       className={cn("flex justify-center", className)}
       options={{
         execution: "execute",
@@ -150,7 +137,6 @@ export const TurnstileChallenge = ({
         // input would only sit in the form unread.
         responseField: false,
       }}
-      onBeforeInteractive={() => setIsInteractive(true)}
       onSuccess={(token) => settle({ token })}
       onError={() => settle({ error: new Error("Turnstile errored.") })}
       onExpire={() => settle({ error: new Error("Turnstile token expired.") })}
