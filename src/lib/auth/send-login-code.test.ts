@@ -25,6 +25,7 @@ const SIGN_IN_SOCIAL_ENDPOINT = `${AUTH_BASE}/sign-in/social`;
 
 interface Captured {
   body?: Record<string, unknown>;
+  headers?: Headers;
 }
 
 /** Answers `endpoint` with `response` and records what was posted to it. */
@@ -36,6 +37,7 @@ const capture = (endpoint: string, response: Record<string, unknown>) => {
       endpoint,
       async ({ request }) => {
         captured.body = await request.json();
+        captured.headers = request.headers;
 
         return HttpResponse.json(response);
       },
@@ -63,7 +65,7 @@ describe("sendLoginCode", () => {
   it("should ask Better Auth for a sign-in code for the address", async () => {
     const captured = capture(SEND_OTP_ENDPOINT, { success: true });
 
-    await sendLoginCode("founder@example.com");
+    await sendLoginCode("founder@example.com", "turnstile-token");
 
     expect(captured.body).toMatchObject({
       email: "founder@example.com",
@@ -71,18 +73,36 @@ describe("sendLoginCode", () => {
     });
   });
 
+  it("should send the Turnstile token where Better Auth's captcha plugin reads it", async () => {
+    const captured = capture(SEND_OTP_ENDPOINT, { success: true });
+
+    await sendLoginCode("founder@example.com", "turnstile-token");
+
+    expect(captured.headers?.get("x-captcha-response")).toBe("turnstile-token");
+  });
+
+  it("should reject when the captcha check fails", async () => {
+    failWith(SEND_OTP_ENDPOINT, 403, "Captcha verification failed");
+
+    await expect(
+      sendLoginCode("founder@example.com", "turnstile-token"),
+    ).rejects.toThrow(/captcha verification failed/i);
+  });
+
   it("should resolve once the request is accepted", async () => {
     capture(SEND_OTP_ENDPOINT, { success: true });
 
-    await expect(sendLoginCode("founder@example.com")).resolves.toBeUndefined();
+    await expect(
+      sendLoginCode("founder@example.com", "turnstile-token"),
+    ).resolves.toBeUndefined();
   });
 
   it("should reject when Better Auth refuses the request", async () => {
     failWith(SEND_OTP_ENDPOINT, 429, "Too many requests");
 
-    await expect(sendLoginCode("founder@example.com")).rejects.toThrow(
-      /too many requests/i,
-    );
+    await expect(
+      sendLoginCode("founder@example.com", "turnstile-token"),
+    ).rejects.toThrow(/too many requests/i);
   });
 });
 

@@ -47,6 +47,31 @@ export const LOGIN_CODE_SEND_RATE_LIMIT = {
 } as const;
 
 /**
+ * Better Auth routes that require a Cloudflare Turnstile token, sent by the
+ * client in {@link CAPTCHA_RESPONSE_HEADER}.
+ *
+ * Every route the email-OTP plugin exposes that sends an email, not just the
+ * one the login form calls. The password-reset routes come with the plugin
+ * whether or not the app uses them, and they would otherwise be an unguarded
+ * side door for flooding a known address. The app never calls anything but
+ * the first, so guarding the rest costs nothing. `request-email-change` is
+ * also inert while `changeEmail` is off; it is listed so that turning it on
+ * later can't open a gap.
+ *
+ * Paths are relative to Better Auth's base path (`/api/auth`). When upgrading
+ * Better Auth, grep the plugin for new routes that call `sendVerificationOTP`.
+ */
+export const LOGIN_CAPTCHA_ENDPOINTS = [
+  "/email-otp/send-verification-otp",
+  "/email-otp/request-password-reset",
+  "/forget-password/email-otp",
+  "/email-otp/request-email-change",
+] as const;
+
+/** The request header Better Auth's `captcha` plugin reads the token from. */
+export const CAPTCHA_RESPONSE_HEADER = "x-captcha-response";
+
+/**
  * Where a successful login lands.
  *
  * Re-exported from {@link DASHBOARD_PATH} rather than spelled out, so moving
@@ -133,6 +158,12 @@ export const LOGIN_COPY = {
   sentBodySuffix: `. It expires in ${LOGIN_CODE_TTL_MINUTES} minutes.`,
   sentReset: "Use a different email",
   genericError: "We couldn't send that code. Try again in a moment.",
+  /*
+   * Shown when the Turnstile challenge itself fails or times out, before any
+   * request for a code is made. Kept apart from `genericError` because the
+   * remedy differs — the user can act on this one right away.
+   */
+  challengeError: "We couldn't confirm you're human. Try again.",
   codeLabel: `${LOGIN_CODE_LENGTH}-digit code`,
   verifySubmit: "Log in",
   verifySubmitPending: "Verifying",

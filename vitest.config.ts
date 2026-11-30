@@ -23,6 +23,8 @@ export default defineConfig({
       EMAIL_FROM: "Test <login@test.example>",
       NEXT_PUBLIC_CRISP_WEBSITE_ID: "test-crisp-website-id",
       NEXT_PUBLIC_GOOGLE_CLIENT_ID: "test-client-id",
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "test-turnstile-site-key",
+      TURNSTILE_SECRET_KEY: "test-turnstile-secret-key",
     },
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     // `restoreMocks` only reaches spies created with `vi.spyOn`. Module-scope

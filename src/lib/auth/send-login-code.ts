@@ -1,4 +1,8 @@
-import { LOGIN_REDIRECT_PATH, type OAuthProvider } from "@/constants/auth";
+import {
+  CAPTCHA_RESPONSE_HEADER,
+  LOGIN_REDIRECT_PATH,
+  type OAuthProvider,
+} from "@/constants/auth";
 import { authClient } from "@/server/better-auth/client";
 
 /**
@@ -33,11 +37,18 @@ const assertOk = (
  * the email having been delivered: the send happens behind the endpoint and a
  * provider failure is logged server-side rather than reported here. See the
  * note on `sendVerificationOTP` in `src/server/better-auth/config.ts`.
+ *
+ * `captchaToken` is a Cloudflare Turnstile token and is single-use: every
+ * call — a resend included — needs a fresh one, or the `captcha` plugin
+ * rejects the request before a code is generated.
  */
-export const sendLoginCode = async (email: string) => {
+export const sendLoginCode = async (email: string, captchaToken: string) => {
   const { error } = await authClient.emailOtp.sendVerificationOtp({
     email,
     type: "sign-in",
+    fetchOptions: {
+      headers: { [CAPTCHA_RESPONSE_HEADER]: captchaToken },
+    },
   });
 
   assertOk(error, "Better Auth refused to send the login code.");

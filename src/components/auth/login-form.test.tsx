@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useImperativeHandle, type Ref } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -20,6 +21,31 @@ vi.mock("@/lib/auth/send-login-code", () => ({
   verifyLoginCode: vi.fn(),
   signInWithProvider: vi.fn(),
 }));
+
+const { getTokenMock } = vi.hoisted(() => ({
+  getTokenMock: vi.fn<() => Promise<string>>(),
+}));
+
+/*
+ * The real widget loads a Cloudflare script jsdom cannot run. What the form
+ * owes the challenge is to ask it for a token before each send and to pass
+ * that token along — so the stand-in exposes the same handle and nothing else.
+ */
+vi.mock("./turnstile-challenge", () => ({
+  TurnstileChallenge: ({
+    ref,
+  }: {
+    ref: Ref<{ getToken: () => Promise<string> }>;
+  }) => {
+    // Stable, like the real handle: the form keeps it in state, so a fresh
+    // object every render would re-render forever.
+    useImperativeHandle(ref, () => ({ getToken: getTokenMock }), []);
+
+    return null;
+  },
+}));
+
+const A_TOKEN = "turnstile-token";
 
 const routerReplace = vi.fn();
 const routerRefresh = vi.fn();
@@ -47,6 +73,7 @@ const expectAlert = (message: string) =>
   waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message));
 
 beforeEach(() => {
+  getTokenMock.mockResolvedValue(A_TOKEN);
   sendLoginCodeMock.mockResolvedValue(undefined);
   verifyLoginCodeMock.mockResolvedValue(undefined);
   signInWithProviderMock.mockResolvedValue(undefined);
@@ -123,7 +150,10 @@ describe("LoginForm", () => {
     await user.click(submitButton());
 
     await waitFor(() =>
-      expect(sendLoginCodeMock).toHaveBeenCalledWith("founder@example.com"),
+      expect(sendLoginCodeMock).toHaveBeenCalledWith(
+        "founder@example.com",
+        A_TOKEN,
+      ),
     );
   });
 
@@ -195,6 +225,58 @@ describe("LoginForm", () => {
     await expectAlert(LOGIN_COPY.genericError);
 
     expect(screen.queryByText(/smtp is down/i)).not.toBeInTheDocument();
+  });
+
+  it("should run the human check only once the user asks for a code", async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+
+    expect(getTokenMock).not.toHaveBeenCalled();
+
+    await user.type(emailField(), "founder@example.com");
+    await user.click(submitButton());
+
+    await waitFor(() => expect(getTokenMock).toHaveBeenCalledTimes(1));
+  });
+
+  it("should not run the human check for an address that fails validation", async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+
+    await user.type(emailField(), "not-an-email");
+    await user.click(submitButton());
+
+    await expectAlert("That doesn't look like a valid email address.");
+    expect(getTokenMock).not.toHaveBeenCalled();
+  });
+
+  it("should not request a code when the human check fails", async () => {
+    getTokenMock.mockRejectedValue(new Error("Turnstile challenge timed out."));
+    const user = userEvent.setup();
+    render(<LoginForm />);
+
+    await user.type(emailField(), "founder@example.com");
+    await user.click(submitButton());
+
+    await expectAlert(LOGIN_COPY.challengeError);
+    expect(sendLoginCodeMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("should let the user retry after a failed human check", async () => {
+    getTokenMock.mockRejectedValueOnce(new Error("Turnstile errored."));
+    const user = userEvent.setup();
+    render(<LoginForm />);
+
+    await user.type(emailField(), "founder@example.com");
+    await user.click(submitButton());
+    await expectAlert(LOGIN_COPY.challengeError);
+
+    await user.click(submitButton());
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      LOGIN_COPY.sentTitle,
+    );
   });
 
   it("should start the OAuth flow when a provider is chosen", async () => {
@@ -328,7 +410,10 @@ describe("LoginForm code entry", () => {
     );
 
     await waitFor(() =>
-      expect(sendLoginCodeMock).toHaveBeenCalledWith("founder@example.com"),
+      expect(sendLoginCodeMock).toHaveBeenCalledWith(
+        "founder@example.com",
+        A_TOKEN,
+      ),
     );
   });
 
@@ -348,6 +433,49 @@ describe("LoginForm code entry", () => {
     );
 
     await waitFor(() => expect(codeField).toHaveValue(""));
+  });
+
+  /*
+   * Turnstile tokens are single-use: the one spent on the first send is
+   * already dead, so the resend has to earn its own.
+   */
+  it("should run a fresh human check for every resend", async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+
+    await reachCodeStep(user);
+    getTokenMock.mockResolvedValue("second-token");
+
+    await user.click(
+      screen.getByRole("button", { name: new RegExp(LOGIN_COPY.resendAction) }),
+    );
+
+    await waitFor(() =>
+      expect(sendLoginCodeMock).toHaveBeenLastCalledWith(
+        "founder@example.com",
+        "second-token",
+      ),
+    );
+    expect(getTokenMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("should not resend when the human check fails, and should say why", async () => {
+    const user = userEvent.setup();
+    render(<LoginForm />);
+
+    await reachCodeStep(user);
+    sendLoginCodeMock.mockClear();
+    getTokenMock.mockRejectedValue(new Error("Turnstile errored."));
+
+    await user.click(
+      screen.getByRole("button", { name: new RegExp(LOGIN_COPY.resendAction) }),
+    );
+
+    await expectAlert(LOGIN_COPY.challengeError);
+    expect(sendLoginCodeMock).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: new RegExp(LOGIN_COPY.resendAction) }),
+    ).toBeEnabled();
   });
 
   it("should report a failed resend rather than pretending a code is on its way", async () => {

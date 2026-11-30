@@ -6,7 +6,8 @@ Postgres, and Better Auth.
 
 Authentication ships working, with three ways in:
 
-- **Email code** — passwordless 4-digit OTP, delivered by Resend
+- **Email code** — passwordless 4-digit OTP, delivered by Resend and guarded
+  by Cloudflare Turnstile
 - **Continue with Google** — the OAuth redirect flow, on the login page
 - **Google One Tap** — the floating prompt, on the marketing home page only
 
@@ -91,14 +92,38 @@ propagate** — Google documents anywhere from 5 minutes to a few hours. Retesti
 inside that window produces the same origin error as a missing entry, so give it
 a few minutes and hard-reload before concluding anything is wrong.
 
-### 4. Start the database and apply the schema
+### 4. Configure Cloudflare Turnstile
+
+"Continue with email" and "Resend code" each run a Cloudflare Turnstile check
+before a code is requested, and Better Auth's `captcha` plugin refuses the
+request without a valid token — so the login form cannot be scripted into an
+inbox-spamming tool.
+
+**Local development needs nothing.** `.env.example` ships Cloudflare's
+[test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/),
+which pass on any hostname without showing a challenge. To see the checkbox
+version, swap the site key for `3x00000000000000000000FF`.
+
+**Before deploying**, create a widget in the
+[Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/turnstile),
+add each hostname it runs on, and replace both values:
+
+```bash
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=""  # the site key
+TURNSTILE_SECRET_KEY=""            # the secret key
+```
+
+The test secret accepts any token, so leaving it in production disables the
+check without any visible sign.
+
+### 5. Start the database and apply the schema
 
 ```bash
 pnpm db:start   # docker compose up -d
 pnpm db:push    # push the Drizzle schema
 ```
 
-### 5. Run it
+### 6. Run it
 
 ```bash
 pnpm dev

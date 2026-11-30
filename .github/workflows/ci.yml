@@ -133,3 +133,5 @@ jobs:
           RESEND_API_KEY: "test-resend-api-key"
           EMAIL_FROM: "Test <login@test.example>"
           NEXT_PUBLIC_CRISP_WEBSITE_ID: "test-crisp-website-id"
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: "test-turnstile-site-key"
+          TURNSTILE_SECRET_KEY: "test-turnstile-secret-key"
